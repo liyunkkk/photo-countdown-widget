@@ -100,7 +100,7 @@ struct WidgetVisual: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(Self.dateString(date))
+            Text(item.isCountUp ? "从 " + Self.dateString(item.targetDate) : Self.dateString(date))
                 .font(.system(size: isSmall ? 10.5 : 12.5, weight: .semibold, design: .rounded))
                 .foregroundColor(.white.opacity(0.96))
             Spacer(minLength: 4)
@@ -127,7 +127,7 @@ struct WidgetVisual: View {
                     .lineLimit(1)
             } else {
                 if !item.title.isEmpty {
-                    Text(item.title)
+                    Text(item.title + (item.isCountUp && !c.future ? " · 已相伴" : ""))
                         .font(.system(size: isSmall ? 11.5 : 13.5, weight: .semibold))
                         .foregroundColor(.white.opacity(0.95))
                         .lineLimit(1)
@@ -145,6 +145,13 @@ struct WidgetVisual: View {
                 Text("\(c.hours)小时\(c.minutes)分钟")
                     .font(.system(size: isSmall ? 11 : 13, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.90))
+            }
+            if !isSmall {
+                Text("“\(item.quote(at: date))”")
+                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
         .shadow(color: .black.opacity(0.55), radius: 3, y: 1)

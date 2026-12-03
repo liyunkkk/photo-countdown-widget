@@ -110,11 +110,17 @@ struct ContentView: View {
         VStack(spacing: 0) {
             titleRow
             divider
-            dateRow
+            modeRow
             divider
-            repeatRow
+            dateRow
+            if !item.isCountUp {
+                divider
+                repeatRow
+            }
             divider
             countUpRow
+            divider
+            quoteRow
             divider
             photoRow
         }
@@ -138,9 +144,26 @@ struct ContentView: View {
         .padding(.vertical, 13)
     }
 
+    private var modeRow: some View {
+        HStack {
+            rowLabel("计时方式", icon: "timer")
+            Spacer()
+            Picker("计时方式", selection: $item.isCountUp) {
+                Text("正计时").tag(true)
+                Text("倒计时").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 170)
+            .onChange(of: item.isCountUp) { value in
+                if value { item.repeatMode = .none }
+            }
+        }
+        .padding(.vertical, 11)
+    }
+
     private var dateRow: some View {
         HStack {
-            rowLabel("目标日", icon: "calendar")
+            rowLabel(item.isCountUp ? "纪念日起始" : "目标日", icon: "calendar")
             Spacer()
             DatePicker("", selection: $item.targetDate, displayedComponents: [.date, .hourAndMinute])
                 .labelsHidden()
@@ -176,9 +199,9 @@ struct ContentView: View {
     private var countUpRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("正数时计算起始日")
+                Text(item.isCountUp ? "起始日当天算第 1 天" : "目标日当天算第 1 天")
                     .font(.subheadline)
-                Text("过期后把目标日当天算作第 1 天")
+                Text("开启后，日期当天会按第 1 天显示")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
@@ -186,6 +209,21 @@ struct ContentView: View {
             Toggle("", isOn: $item.countUpPlusOne)
                 .labelsHidden()
                 .tint(accent)
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var quoteRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            rowLabel("语录（每行一条）", icon: "quote.bubble")
+            TextEditor(text: Binding(
+                get: { item.quotes.joined(separator: "\n") },
+                set: { item.quotes = $0.components(separatedBy: .newlines) }
+            ))
+            .font(.subheadline)
+            .frame(minHeight: 76, maxHeight: 112)
+            .scrollContentBackground(.hidden)
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
         }
         .padding(.vertical, 11)
     }

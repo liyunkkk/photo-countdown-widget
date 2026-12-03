@@ -22,22 +22,28 @@ struct CountdownItem: Codable, Equatable {
     var title: String
     var targetDate: Date
     var repeatMode: RepeatMode
+    var isCountUp: Bool
     var countUpPlusOne: Bool
+    var quotes: [String]
     var savedAt: Double
 
     private enum CodingKeys: String, CodingKey {
-        case title, targetDate, repeatMode, countUpPlusOne, savedAt
+        case title, targetDate, repeatMode, isCountUp, countUpPlusOne, quotes, savedAt
     }
 
     init(title: String = "倒计时",
          targetDate: Date = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1)) ?? Date(),
          repeatMode: RepeatMode = .none,
+         isCountUp: Bool = false,
          countUpPlusOne: Bool = false,
+         quotes: [String] = ["愿每个平凡的日子，都有一点光。"],
          savedAt: Double = 0) {
         self.title = title
         self.targetDate = targetDate
         self.repeatMode = repeatMode
+        self.isCountUp = isCountUp
         self.countUpPlusOne = countUpPlusOne
+        self.quotes = quotes
         self.savedAt = savedAt
     }
 
@@ -46,7 +52,9 @@ struct CountdownItem: Codable, Equatable {
         title = try c.decodeIfPresent(String.self, forKey: .title) ?? "倒计时"
         targetDate = try c.decodeIfPresent(Date.self, forKey: .targetDate) ?? Date()
         repeatMode = (try? c.decodeIfPresent(RepeatMode.self, forKey: .repeatMode)) ?? .none
+        isCountUp = (try? c.decodeIfPresent(Bool.self, forKey: .isCountUp)) ?? false
         countUpPlusOne = (try? c.decodeIfPresent(Bool.self, forKey: .countUpPlusOne)) ?? false
+        quotes = (try? c.decodeIfPresent([String].self, forKey: .quotes)) ?? ["愿每个平凡的日子，都有一点光。"]
         savedAt = (try? c.decodeIfPresent(Double.self, forKey: .savedAt)) ?? 0
     }
 
@@ -86,14 +94,34 @@ struct CountdownItem: Codable, Equatable {
         }
     }
 
-    /// 纯时间差：days = 完整天数，h/m 为余数（与参考设计一致：1,631天 12小时38分钟）
+    /// 正计时从起始日累计；倒计时按重复规则解析下一目标日。
     func displayComponents(from date: Date, calendar: Calendar = .current) -> (days: Int, hours: Int, minutes: Int, future: Bool) {
-        let target = resolvedTarget(after: date, calendar: calendar)
+        let target = isCountUp ? targetDate : resolvedTarget(after: date, calendar: calendar)
+        if isCountUp {
+            if targetDate > date {
+                let secs = Int(targetDate.timeIntervalSince(date))
+                return (secs / 86400, (secs / 3600) % 24, (secs / 60) % 60, true)
+            }
+            let secs = Int(date.timeIntervalSince(targetDate))
+            var days = secs / 86400
+            if countUpPlusOne { days += 1 }
+            return (days, (secs / 3600) % 24, (secs / 60) % 60, false)
+        }
         let future = target >= date
         let secs = Int(abs(target.timeIntervalSince(date)))
         var days = secs / 86400
         if !future && countUpPlusOne { days += 1 }
         return (days, (secs / 3600) % 24, (secs / 60) % 60, future)
+    }
+
+    func quote(at date: Date) -> String {
+        let usable = quotes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !usable.isEmpty else { return "" }
+        let calendar = Calendar.current
+        let dayIndex = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
+        let hour = calendar.component(.hour, from: date)
+        let bucket = dayIndex * 6 + hour / 4
+        return usable[(bucket % usable.count + usable.count) % usable.count]
     }
 }
 
